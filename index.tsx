@@ -20,46 +20,82 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const chips = ["All", "Music", "Gaming", "News", "Live", "Comedy", "Sports", "Learning", "Podcasts"];
+const categories = ["All", "Music", "Gaming", "News", "Live", "Comedy", "Sports", "Learning", "Podcasts"];
 
 function Home() {
   const { q } = Route.useSearch();
-  const { data, isLoading } = useQuery({ queryKey: ["videos", q ?? ""], queryFn: () => listVideos(q) });
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["videos", q ?? ""],
+    queryFn: () => listVideos(q),
+  });
 
   return (
-    <div className="px-6 pb-10">
-      <div className="sticky top-14 z-30 flex gap-3 overflow-x-auto bg-background py-3">
-        {chips.map((c, i) => (
-          <span key={c} className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${i === 0 ? "bg-chip-active text-chip-active-foreground" : "bg-chip"}`}>
-            {c}
+    <main className="min-h-full px-4 pb-12 sm:px-6">
+      <nav aria-label="Video categories" className="sticky top-14 z-30 -mx-4 flex gap-2 overflow-x-auto border-b bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        {categories.map((category, index) => (
+          <span
+            key={category}
+            aria-current={index === 0 ? "true" : undefined}
+            className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${
+              index === 0
+                ? "bg-chip-active text-chip-active-foreground"
+                : "bg-chip text-foreground"
+            }`}
+          >
+            {category}
           </span>
         ))}
-      </div>
-      {q && <p className="mb-4 text-sm text-muted-foreground">Results for “{q}”</p>}
+      </nav>
+
+      {q && <p className="mb-5 mt-5 text-sm text-muted-foreground">Results for “{q}”</p>}
+
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-x-4 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i}>
+        <section aria-label="Loading videos" className="grid grid-cols-1 gap-x-4 gap-y-8 pt-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <div key={index} aria-hidden="true">
               <div className="aspect-video animate-pulse rounded-xl bg-muted" />
               <div className="mt-3 h-4 w-3/4 animate-pulse rounded bg-muted" />
+              <div className="mt-2 h-3 w-1/2 animate-pulse rounded bg-muted" />
             </div>
           ))}
-        </div>
+        </section>
+      ) : isError ? (
+        <section className="flex flex-col items-center justify-center py-32 text-center" role="alert">
+          <h1 className="text-2xl font-semibold">We couldn’t load videos</h1>
+          <p className="mt-2 max-w-md text-muted-foreground">Please try again in a moment.</p>
+        </section>
       ) : data && data.length > 0 ? (
-        <div className="grid grid-cols-1 gap-x-4 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-          {data.map((v) => <VideoCard key={v.id} v={v} />)}
-        </div>
+        <section aria-label="Videos" className="grid grid-cols-1 gap-x-4 gap-y-8 pt-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {data.map((video) => <VideoCard key={video.id} v={video} />)}
+        </section>
       ) : (
-        <div className="flex flex-col items-center justify-center py-32 text-center">
-          <h2 className="text-2xl font-semibold">{q ? "No videos found" : "No videos yet"}</h2>
-          <p className="mt-2 text-muted-foreground">{q ? "Try a different search." : "Be the first to upload a video to Kino."}</p>
+        <section className="flex min-h-[65vh] flex-col items-center justify-center px-4 py-20 text-center">
+          <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <rect x="3" y="5" width="18" height="14" rx="3" />
+              <path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.18em] text-primary">Kino</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            {q ? "No videos found" : "Your next favorite video starts here"}
+          </h1>
+          <p className="mt-3 max-w-md text-muted-foreground">
+            {q
+              ? "Try a different search, or explore again later."
+              : "Kino is ready for its first upload. Share something you’ve made and give the community something to watch."}
+          </p>
           {!q && (
-            <Link to="/upload" className="mt-6 flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-medium text-primary-foreground hover:opacity-90">
-              <Upload className="h-4 w-4" /> Upload video
+            <Link
+              to="/upload"
+              className="mt-7 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Upload your first video
             </Link>
           )}
-        </div>
+        </section>
       )}
-    </div>
+    </main>
   );
 }
